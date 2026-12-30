@@ -229,6 +229,7 @@ async function loadMessages(reset) {
     return;
   }
   if (reset) $('#msgs').innerHTML = '';
+  else { const ph = $('#msgs').querySelector('.empty'); if (ph) ph.remove(); }
   const names = await nameMap(data.map(m => m.author_id));
   for (const m of data) {
     const mine = m.author_id === me.id;
