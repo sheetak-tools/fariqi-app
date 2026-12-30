@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>فريقي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#0f766e; --brand-2:#115e59; --brand-soft:#ccfbf1;
+  --bg:#eef2f5; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --ok:#16a34a; --danger:#dc2626; --warn:#b45309;
+  --shadow:0 1px 2px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.06);
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:'Tajawal','Segoe UI',Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+#app{max-width:520px;margin:0 auto;height:100dvh;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.screen{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.pad{padding:18px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+h1,h2,h3{margin:0;font-weight:800}
+.muted{color:var(--muted);font-size:13px}
+.brandbar{background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;padding:18px 16px;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-weight:800;font-size:20px}
+.brandbar .t{font-weight:800;font-size:19px}
+.brandbar .s{font-size:12px;opacity:.85}
+.btn{background:var(--brand);color:#fff;border-radius:12px;padding:12px 16px;font-weight:700;width:100%;display:block;text-align:center}
+.btn:active{transform:scale(.99)}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
+.btn.small{width:auto;padding:8px 12px;font-size:13px;border-radius:10px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:#334155}
+.field input,.field textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;outline:none}
+.field input:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+.tabs{display:flex;background:#fff;border-top:1px solid var(--line)}
+.tab{flex:1;padding:11px 4px;text-align:center;font-size:13px;font-weight:700;color:var(--muted)}
+.tab.on{color:var(--brand);box-shadow:inset 0 3px 0 var(--brand)}
+.topbar{background:#fff;border-bottom:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;gap:10px}
+.topbar .title{font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconbtn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#f1f5f9;color:#334155;font-size:16px}
+.list{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.row{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center}
+.row .grow{flex:1;min-width:0}
+.row .name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg{max-width:82%;padding:9px 12px;border-radius:14px;background:#fff;box-shadow:var(--shadow);align-self:flex-start}
+.msg .who{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:2px}
+.msg .body{white-space:pre-wrap;word-wrap:break-word}
+.msg.me{align-self:flex-end;background:var(--brand-soft)}
+.msg .time{font-size:10px;color:var(--muted);margin-top:3px;text-align:left}
+.composer{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid var(--line)}
+.composer input{flex:1;border:1px solid var(--line);border-radius:22px;padding:11px 14px;outline:none}
+.composer button{width:44px;height:44px;border-radius:50%;background:var(--brand);color:#fff;font-size:18px}
+.chk{width:24px;height:24px;border-radius:8px;border:2px solid #cbd5e1;display:grid;place-items:center;flex:none;color:#fff;font-size:14px}
+.chk.on{background:var(--ok);border-color:var(--ok)}
+.done .name{text-decoration:line-through;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:28px 10px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;max-width:90%}
+.toast.on{opacity:1}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--brand-soft);color:var(--brand-2);display:grid;place-items:center;font-weight:800;flex:none}
+.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- شاشة الدخول -->
+  <section id="s-auth" class="screen">
+    <div class="brandbar"><div class="logo">ف</div><div><div class="t">فريقي</div><div class="s">شغل الفريق في مكان واحد</div></div></div>
+    <div class="pad" style="overflow-y:auto">
+      <div class="card">
+        <h2 style="margin-bottom:4px">دخول</h2>
+        <p class="muted" style="margin:0 0 14px">سجّل بإيميلك وباسورد</p>
+        <div id="auth-err" class="err hidden"></div>
+        <div class="field"><label>الاسم (للتسجيل الجديد)</label><input id="a-name" placeholder="اسمك" autocomplete="name"></div>
+        <div class="field"><label>الإيميل</label><input id="a-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>
+        <div class="field"><label>الباسورد</label><input id="a-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+        <button class="btn" id="btn-login">دخول</button>
+        <button class="btn ghost" id="btn-signup" style="margin-top:8px">حساب جديد</button>
+        <p class="muted" style="margin:14px 0 0;text-align:center"><a href="#" id="btn-reset" style="color:var(--brand)">نسيت الباسورد</a></p>
+      </div>
+      <p class="muted" style="text-align:center;margin-top:14px">بياناتك على سيرفر خاص بمشروعك</p>
+    </div>
+  </section>
+
+  <!-- قائمة المجموعات -->
+  <section id="s-groups" class="screen hidden">
+    <div class="brandbar"><div class="logo">ف</div><div style="flex:1"><div class="t">فريقي</div><div class="s" id="me-line">—</div></div><button class="iconbtn" id="btn-logout">خروج</button></div>
+    <div class="list" id="groups-list"></div>
+    <div style="padding:10px;background:#fff;border-top:1px solid var(--line);display:flex;gap:8px">
+      <input id="new-group" placeholder="اسم مجموعة جديدة" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:11px 14px;outline:none">
+      <button class="btn small" id="btn-new-group" style="padding:11px 16px">إنشاء</button>
+    </div>
+  </section>
+
+  <!-- داخل المجموعة -->
+  <section id="s-room" class="screen hidden">
+    <div class="topbar">
+      <button class="iconbtn" id="btn-back">›</button>
+      <div class="title" id="room-title">—</div>
+      <button class="iconbtn" id="btn-members">👥</button>
+    </div>
+    <div class="list" id="msgs"></div>
+    <div class="composer">
+      <input id="msg-input" placeholder="اكتب رسالة…" autocomplete="off">
+      <button id="btn-send">↑</button>
+    </div>
+    <div class="tabs">
+      <button class="tab on" data-tab="chat">الشات</button>
+      <button class="tab" data-tab="tasks">المهام</button>
+    </div>
+  </section>
+
+  <!-- المهام -->
+  <section id="s-tasks" class="screen hidden">
+    <div class="topbar">
+      <button class="iconbtn" id="btn-back2">›</button>
+      <div class="title" id="tasks-title">المهام</div>
+    </div>
+    <div class="list" id="tasks-list"></div>
+    <div style="padding:10px;background:#fff;border-top:1px solid var(--line);display:flex;gap:8px">
+      <input id="new-task" placeholder="مهمة جديدة" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:11px 14px;outline:none">
+      <button class="btn small" id="btn-new-task" style="padding:11px 16px">إضافة</button>
+    </div>
+    <div class="tabs">
+      <button class="tab" data-tab="chat">الشات</button>
+      <button class="tab on" data-tab="tasks">المهام</button>
+    </div>
+  </section>
+
+  <!-- الأعضاء -->
+  <section id="s-members" class="screen hidden">
+    <div class="topbar">
+      <button class="iconbtn" id="btn-back3">›</button>
+      <div class="title">الأعضاء</div>
+    </div>
+    <div class="list" id="members-list"></div>
+  </section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="./config.js"></script>
+<script type="module">
+const CFG = window.FARIQI || {};
+const $ = s => document.querySelector(s);
+const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._x); t._x = setTimeout(() => t.classList.remove('on'), 2200); };
+const show = id => { for (const s of document.querySelectorAll('.screen')) s.classList.add('hidden'); $('#' + id).classList.remove('hidden'); };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let sb, me = null, profile = null, groups = [], cur = null, pollTimer = null, lastMsgAt = null;
+
+function cfgError() {
+  if (!CFG.url || !CFG.anonKey) {
+    $('#auth-err').classList.remove('hidden');
+    $('#auth-err').textContent = 'الإعدادات ناقصة: ملف config.js مش موجود أو مش مظبوط.';
+    return true;
+  }
+  return false;
+}
+
+async function boot() {
+  if (cfgError()) { show('s-auth'); return; }
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  sb = createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) { me = session.user; await enter(); } else show('s-auth');
+  sb.auth.onAuthStateChange((_e, s) => { if (!s) { me = null; show('s-auth'); } });
+}
+
+async function loadProfile() {
+  const { data } = await sb.from('profiles').select('id,display_name,role').eq('id', me.id).maybeSingle();
+  profile = data || { id: me.id, display_name: me.email, role: 'member' };
+  $('#me-line').textContent = profile.display_name;
+}
+
+async function enter() {
+  await loadProfile();
+  await loadGroups();
+  show('s-groups');
+}
+
+async function loadGroups() {
+  const box = $('#groups-list');
+  const { data: mem, error } = await sb.from('memberships').select('group_id,role,groups(id,name)').eq('member_type', 'user').eq('member_id', me.id);
+  if (error) { box.innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return; }
+  groups = (mem || []).map(m => ({ id: m.group_id, name: m.groups ? m.groups.name : 'مجموعة', role: m.role }));
+  box.innerHTML = '';
+  if (!groups.length) { box.appendChild(el('div', 'empty', 'مفيش مجموعات لسه — اعمل واحدة من تحت.')); return; }
+  for (const g of groups) {
+    const r = el('div', 'row');
+    r.innerHTML = '<div class="avatar">' + esc(g.name.slice(0, 1)) + '</div><div class="grow"><div class="name">' + esc(g.name) + '</div><div class="muted">' + esc(g.role === 'owner' ? 'مالك' : g.role === 'admin' ? 'مشرف' : 'عضو') + '</div></div><div class="muted">›</div>';
+    r.onclick = () => openGroup(g);
+    box.appendChild(r);
+  }
+}
+
+async function openGroup(g) {
+  cur = g;
+  $('#room-title').textContent = g.name;
+  $('#msgs').innerHTML = '';
+  lastMsgAt = null;
+  show('s-room');
+  await loadMessages(true);
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => { if (cur && !document.hidden) loadMessages(false); }, 2500);
+}
+
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function loadMessages(reset) {
+  let q = sb.from('messages').select('id,author_type,author_id,body,created_at,deleted_at').eq('group_id', cur.id).is('deleted_at', null).order('created_at', { ascending: true }).limit(200);
+  if (!reset && lastMsgAt) q = q.gt('created_at', lastMsgAt);
+  const { data, error } = await q;
+  if (error) { toast(error.message); return; }
+  if (!data || !data.length) {
+    if (reset && !$('#msgs').children.length) $('#msgs').innerHTML = '<div class="empty">ابدأ الكلام…</div>';
+    return;
+  }
+  if (reset) $('#msgs').innerHTML = '';
+  const names = await nameMap(data.map(m => m.author_id));
+  for (const m of data) {
+    const mine = m.author_id === me.id;
+    const d = el('div', 'msg' + (mine ? ' me' : ''));
+    d.innerHTML = (mine ? '' : '<div class="who">' + esc(names[m.author_id] || 'عضو') + '</div>') + '<div class="body">' + esc(m.body) + '</div><div class="time">' + fmtTime(m.created_at) + '</div>';
+    $('#msgs').appendChild(d);
+    lastMsgAt = m.created_at;
+  }
+  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+}
+
+async function nameMap(ids) {
+  const uniq = [...new Set(ids)].filter(Boolean);
+  const out = {};
+  if (!uniq.length) return out;
+  const { data } = await sb.from('profiles').select('id,display_name').in('id', uniq);
+  for (const p of data || []) out[p.id] = p.display_name;
+  return out;
+}
+
+async function send() {
+  const input = $('#msg-input');
+  const body = input.value.trim();
+  if (!body || !cur) return;
+  input.value = '';
+  const { error } = await sb.from('messages').insert({ group_id: cur.id, author_type: 'user', author_id: me.id, body, idempotency_key: crypto.randomUUID() });
+  if (error) { toast(error.message); input.value = body; return; }
+  await loadMessages(false);
+}
+
+async function loadTasks() {
+  const box = $('#tasks-list');
+  const { data, error } = await sb.from('tasks').select('id,title,status,assignee_type,assignee_id,due_at,created_at').eq('group_id', cur.id).order('created_at', { ascending: true });
+  if (error) { box.innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return; }
+  box.innerHTML = '';
+  if (!data.length) { box.innerHTML = '<div class="empty">مفيش مهام لسه.</div>'; return; }
+  const names = await nameMap(data.filter(t => t.assignee_id).map(t => t.assignee_id));
+  for (const t of data) {
+    const r = el('div', 'row' + (t.status === 'done' ? ' done' : ''));
+    r.innerHTML = '<button class="chk' + (t.status === 'done' ? ' on' : '') + '">' + (t.status === 'done' ? '✓' : '') + '</button><div class="grow"><div class="name">' + esc(t.title) + '</div><div class="muted">' + (t.assignee_id ? esc(names[t.assignee_id] || 'عضو') : 'بدون مسؤول') + '</div></div>';
+    r.querySelector('.chk').onclick = async () => {
+      const done = t.status !== 'done';
+      const { error } = await sb.from('tasks').update({ status: done ? 'done' : 'open', done_at: done ? new Date().toISOString() : null }).eq('id', t.id);
+      if (error) toast(error.message); else loadTasks();
+    };
+    box.appendChild(r);
+  }
+}
+
+async function addTask() {
+  const input = $('#new-task');
+  const title = input.value.trim();
+  if (!title || !cur) return;
+  input.value = '';
+  const { error } = await sb.from('tasks').insert({ group_id: cur.id, title, created_by_type: 'user', created_by_id: me.id });
+  if (error) { toast(error.message); input.value = title; return; }
+  loadTasks();
+}
+
+async function loadMembers() {
+  const box = $('#members-list');
+  const { data, error } = await sb.from('memberships').select('member_id,role,member_type').eq('group_id', cur.id);
+  if (error) { box.innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return; }
+  const users = (data || []).filter(m => m.member_type === 'user');
+  const names = await nameMap(users.map(u => u.member_id));
+  box.innerHTML = '';
+  for (const m of users) {
+    const r = el('div', 'row');
+    const n = names[m.member_id] || 'عضو';
+    r.innerHTML = '<div class="avatar">' + esc(n.slice(0, 1)) + '</div><div class="grow"><div class="name">' + esc(n) + (m.member_id === me.id ? ' (انت)' : '') + '</div><div class="muted">' + esc(m.role === 'owner' ? 'مالك' : m.role === 'admin' ? 'مشرف' : 'عضو') + '</div></div>';
+    box.appendChild(r);
+  }
+}
+
+async function createGroup() {
+  const input = $('#new-group');
+  const name = input.value.trim();
+  if (!name) return;
+  input.value = '';
+  const { data, error } = await sb.from('groups').insert({ name, created_by: me.id }).select('id,name').single();
+  if (error) { toast(error.message); input.value = name; return; }
+  await loadGroups();
+  openGroup({ id: data.id, name: data.name, role: 'owner' });
+}
+
+function authErr(msg) { const e = $('#auth-err'); e.textContent = msg; e.classList.remove('hidden'); }
+
+async function doLogin() {
+  $('#auth-err').classList.add('hidden');
+  const email = $('#a-email').value.trim(), pass = $('#a-pass').value;
+  if (!email || !pass) return authErr('اكتب الإيميل والباسورد');
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) return authErr(error.message);
+  me = data.user; await enter();
+}
+
+async function doSignup() {
+  $('#auth-err').classList.add('hidden');
+  const name = $('#a-name').value.trim(), email = $('#a-email').value.trim(), pass = $('#a-pass').value;
+  if (!name || !email || !pass) return authErr('اكتب الاسم والإيميل والباسورد');
+  if (pass.length < 6) return authErr('الباسورد ٦ حروف على الأقل');
+  const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { display_name: name } } });
+  if (error) return authErr(error.message);
+  if (data.session) { me = data.user; await enter(); }
+  else authErr('اتعمل الحساب — محتاج تأكيد الإيميل قبل الدخول.');
+}
+
+async function doReset() {
+  const email = $('#a-email').value.trim();
+  if (!email) return authErr('اكتب الإيميل الأول');
+  const { error } = await sb.auth.resetPasswordForEmail(email);
+  if (error) return authErr(error.message);
+  authErr('بعتنالك لينك تغيير الباسورد على الإيميل.');
+}
+
+$('#btn-login').onclick = doLogin;
+$('#btn-signup').onclick = doSignup;
+$('#btn-reset').onclick = e => { e.preventDefault(); doReset(); };
+$('#btn-logout').onclick = async () => { await sb.auth.signOut(); me = null; show('s-auth'); };
+$('#btn-new-group').onclick = createGroup;
+$('#new-group').onkeydown = e => { if (e.key === 'Enter') createGroup(); };
+$('#btn-send').onclick = send;
+$('#msg-input').onkeydown = e => { if (e.key === 'Enter') send(); };
+$('#btn-back').onclick = () => { clearInterval(pollTimer); cur = null; loadGroups(); show('s-groups'); };
+$('#btn-back2').onclick = () => { loadMessages(false); show('s-room'); };
+$('#btn-back3').onclick = () => show('s-room');
+$('#btn-members').onclick = () => { loadMembers(); show('s-members'); };
+$('#btn-new-task').onclick = addTask;
+$('#new-task').onkeydown = e => { if (e.key === 'Enter') addTask(); };
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  if (!cur) return;
+  if (t.dataset.tab === 'tasks') { $('#tasks-title').textContent = 'مهام ' + cur.name; loadTasks(); show('s-tasks'); }
+  else { loadMessages(false); show('s-room'); }
+});
+
+boot();
+</script>
+</body>
+</html>
