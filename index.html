@@ -364,8 +364,8 @@ async function openAttachment(path) {
 async function uploadAttachment(file) {
   if (!cur || !file) return;
   if (file.size > 15 * 1024 * 1024) { toast('الحد الأقصى ١٥ ميجا'); return; }
-  const ext = (String(file.name).split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
-  const path = cur.id + '/' + me.id + '/' + crypto.randomUUID() + '.' + ext;
+  const safe = String(file.name).replace(/[^\w.\-\u0621-\u064A]/g, '_').slice(-60) || 'file';
+  const path = cur.id + '/' + me.id + '/' + Date.now() + '-' + safe;
   toast('بيرفع…');
   const { error: upErr } = await sb.storage.from('attachments').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
   if (upErr) { toast('الرفع فشل: ' + upErr.message); return; }
@@ -375,8 +375,9 @@ async function uploadAttachment(file) {
   if (mErr) { toast('الرسالة مش اتسجلت: ' + mErr.message); return; }
   const { error: aErr } = await sb.from('attachments').insert({ message_id: msg.id, storage_path: path, mime_type: file.type || 'application/octet-stream', size_bytes: file.size });
   if (aErr) { toast('الملف اترفع بس مش اتسجل: ' + aErr.message); }
+  else toast('اترفع');
   $('#msg-input').value = '';
-  await loadMessages(false);
+  await loadMessages(true);
 }
 
 async function send() {
