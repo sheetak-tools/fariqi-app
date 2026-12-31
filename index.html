@@ -115,9 +115,11 @@ h1,h2,h3{margin:0;font-weight:800}
     </div>
     <div class="list" id="msgs"></div>
     <div class="composer">
+      <button id="btn-attach" title="إرفاق ملف" style="background:#f1f5f9;color:#334155;width:40px;height:40px;font-size:17px">📎</button>
       <input id="msg-input" placeholder="اكتب رسالة…" autocomplete="off">
       <button id="btn-send">↑</button>
     </div>
+    <input type="file" id="file-input" class="hidden">
     <div class="tabs">
       <button class="tab on" data-tab="chat">الشات</button>
       <button class="tab" data-tab="tasks">المهام</button>
@@ -292,7 +294,7 @@ async function loadMessages(reset) {
   const box = $('#msgs');
   const cached = cGet('msgs', cur.id);
   if (reset && cached.length) renderMessages(cached, true);
-  let q = sb.from('messages').select('id,author_type,author_id,body,created_at,deleted_at').eq('group_id', cur.id).is('deleted_at', null).order('created_at', { ascending: true }).limit(200);
+  let q = sb.from('messages').select('id,author_type,author_id,body,created_at,deleted_at,attachments(id,storage_path,mime_type,size_bytes)').eq('group_id', cur.id).is('deleted_at', null).order('created_at', { ascending: true }).limit(200);
   if (!reset && lastMsgAt) q = q.gt('created_at', lastMsgAt);
   const { data, error } = await q;
   if (error) {
@@ -328,7 +330,16 @@ async function renderMessages(list, reset) {
     const mine = m.author_id === me.id;
     const d = el('div', 'msg' + (mine ? ' me' : ''));
     d.dataset.mid = m.id;
-    d.innerHTML = (mine ? '' : '<div class="who">' + esc(names[m.author_id] || 'عضو') + '</div>') + '<div class="body">' + esc(m.body) + '</div><div class="time">' + fmtTime(m.created_at) + '</div>';
+    d.innerHTML = (mine ? '' : '<div class="who">' + esc(names[m.author_id] || 'عضو') + '</div>') + '<div class="body">' + esc(m.body) + '</div>';
+    const att = (m.attachments && m.attachments[0]) || null;
+    if (att) {
+      const fname = String(att.storage_path).split('/').pop();
+      const chip = el('button', '', '📎 ' + esc(fname) + ' · ' + Math.max(1, Math.round((att.size_bytes || 0) / 1024)) + 'ك');
+      chip.style.cssText = 'margin-top:6px;display:block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--brand-2)';
+      chip.onclick = () => openAttachment(att.storage_path);
+      d.appendChild(chip);
+    }
+    d.insertAdjacentHTML('beforeend', '<div class="time">' + fmtTime(m.created_at) + '</div>');
     box.appendChild(d);
     lastMsgAt = m.created_at;
   }
@@ -342,6 +353,30 @@ async function nameMap(ids) {
   const { data } = await sb.from('profiles').select('id,display_name').in('id', uniq);
   for (const p of data || []) out[p.id] = p.display_name;
   return out;
+}
+
+async function openAttachment(path) {
+  const { data, error } = await sb.storage.from('attachments').createSignedUrl(path, 600);
+  if (error) { toast('مش قادر أفتح الملف: ' + error.message); return; }
+  window.open(data.signedUrl, '_blank');
+}
+
+async function uploadAttachment(file) {
+  if (!cur || !file) return;
+  if (file.size > 15 * 1024 * 1024) { toast('الحد الأقصى ١٥ ميجا'); return; }
+  const ext = (String(file.name).split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
+  const path = cur.id + '/' + me.id + '/' + crypto.randomUUID() + '.' + ext;
+  toast('بيرفع…');
+  const { error: upErr } = await sb.storage.from('attachments').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+  if (upErr) { toast('الرفع فشل: ' + upErr.message); return; }
+  const typed = $('#msg-input').value.trim();
+  const body = typed || ('📎 ' + file.name);
+  const { data: msg, error: mErr } = await sb.from('messages').insert({ group_id: cur.id, author_type: 'user', author_id: me.id, body, idempotency_key: crypto.randomUUID() }).select('id').single();
+  if (mErr) { toast('الرسالة مش اتسجلت: ' + mErr.message); return; }
+  const { error: aErr } = await sb.from('attachments').insert({ message_id: msg.id, storage_path: path, mime_type: file.type || 'application/octet-stream', size_bytes: file.size });
+  if (aErr) { toast('الملف اترفع بس مش اتسجل: ' + aErr.message); }
+  $('#msg-input').value = '';
+  await loadMessages(false);
 }
 
 async function send() {
@@ -485,6 +520,12 @@ $('#btn-logout').onclick = async () => { await sb.auth.signOut(); me = null; sho
 $('#btn-new-group').onclick = createGroup;
 $('#new-group').onkeydown = e => { if (e.key === 'Enter') createGroup(); };
 $('#btn-send').onclick = send;
+$('#btn-attach').onclick = () => $('#file-input').click();
+$('#file-input').onchange = async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f) await uploadAttachment(f);
+};
 $('#msg-input').onkeydown = e => { if (e.key === 'Enter') send(); };
 $('#btn-back').onclick = () => { clearInterval(pollTimer); cur = null; loadGroups(); show('s-groups'); };
 $('#btn-back2').onclick = () => { loadMessages(false); show('s-room'); };
