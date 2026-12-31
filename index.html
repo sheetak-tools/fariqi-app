@@ -174,6 +174,20 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 const show = id => { for (const s of document.querySelectorAll('.screen')) s.classList.add('hidden'); $('#' + id).classList.remove('hidden'); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ---- كاش محلي: البيانات تتحفظ على الجهاز كمان، والمزامنة تدمج مش تستبدل ----
+const CACHE_PREFIX = 'fariqi.cache.v1.';
+function cKey(kind, gid) { return CACHE_PREFIX + (me ? me.id : 'anon') + '.' + kind + '.' + gid; }
+function cGet(kind, gid) { try { return JSON.parse(localStorage.getItem(cKey(kind, gid)) || '[]'); } catch (e) { return []; } }
+function cSet(kind, gid, rows) { try { localStorage.setItem(cKey(kind, gid), JSON.stringify(rows)); } catch (e) {} }
+function mergeById(server, local) {
+  const map = new Map();
+  for (const r of local || []) map.set(r.id, r);
+  for (const r of server || []) map.set(r.id, Object.assign({}, map.get(r.id) || {}, r));
+  return [...map.values()];
+}
+function saveLast(gid, name) { try { localStorage.setItem(CACHE_PREFIX + 'last', JSON.stringify({ gid, name })); } catch (e) {} }
+function getLast() { try { return JSON.parse(localStorage.getItem(CACHE_PREFIX + 'last') || 'null'); } catch (e) { return null; } }
+
 let sb, me = null, profile = null, groups = [], cur = null, pollTimer = null, lastMsgAt = null;
 
 function cfgError() {
@@ -205,13 +219,27 @@ async function enter() {
   await loadGroups();
   show('s-groups');
   await redeemIfAny();
+  const last = getLast();
+  if (!cur && last && groups.some(g => g.id === last.gid)) {
+    const g = groups.find(x => x.id === last.gid);
+    openGroup(g);
+  }
 }
 
 async function loadGroups() {
   const box = $('#groups-list');
   const { data: mem, error } = await sb.from('memberships').select('group_id,role,groups(id,name)').eq('member_type', 'user').eq('member_id', me.id);
-  if (error) { box.innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return; }
+  if (error) {
+    const cached = cGet('groups', 'all');
+    if (cached.length) { groups = cached; renderGroups(box); return; }
+    box.innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return;
+  }
   groups = (mem || []).map(m => ({ id: m.group_id, name: m.groups ? m.groups.name : 'مجموعة', role: m.role }));
+  cSet('groups', 'all', groups);
+  renderGroups(box);
+}
+
+function renderGroups(box) {
   box.innerHTML = '';
   if (!groups.length) { box.appendChild(el('div', 'empty', 'مفيش مجموعات لسه — اعمل واحدة من تحت.')); return; }
   for (const g of groups) {
@@ -224,6 +252,7 @@ async function loadGroups() {
 
 async function openGroup(g) {
   cur = g;
+  saveLast(g.id, g.name);
   $('#room-title').textContent = g.name;
   $('#msgs').innerHTML = '';
   lastMsgAt = null;
@@ -260,25 +289,50 @@ function fmtTime(ts) {
 }
 
 async function loadMessages(reset) {
+  const box = $('#msgs');
+  const cached = cGet('msgs', cur.id);
+  if (reset && cached.length) renderMessages(cached, true);
   let q = sb.from('messages').select('id,author_type,author_id,body,created_at,deleted_at').eq('group_id', cur.id).is('deleted_at', null).order('created_at', { ascending: true }).limit(200);
   if (!reset && lastMsgAt) q = q.gt('created_at', lastMsgAt);
   const { data, error } = await q;
-  if (error) { toast(error.message); return; }
-  if (!data || !data.length) {
-    if (reset && !$('#msgs').children.length) $('#msgs').innerHTML = '<div class="empty">ابدأ الكلام…</div>';
+  if (error) {
+    if (!cached.length) toast(error.message);
+    else if (reset) toast('مفيش نت — دي آخر رسائل محفوظة على جهازك');
     return;
   }
-  if (reset) $('#msgs').innerHTML = '';
-  else { const ph = $('#msgs').querySelector('.empty'); if (ph) ph.remove(); }
-  const names = await nameMap(data.map(m => m.author_id));
-  for (const m of data) {
+  if (reset) {
+    const merged = mergeById(data || [], cached);
+    merged.sort((a, b) => (a.created_at > b.created_at ? 1 : -1));
+    cSet('msgs', cur.id, merged);
+    renderMessages(merged, true);
+    return;
+  }
+  if (!data || !data.length) {
+    if (!box.children.length) box.innerHTML = '<div class="empty">ابدأ الكلام…</div>';
+    return;
+  }
+  const merged = mergeById(cGet('msgs', cur.id), data);
+  cSet('msgs', cur.id, merged);
+  renderMessages(data, false);
+}
+
+async function renderMessages(list, reset) {
+  const box = $('#msgs');
+  if (reset) box.innerHTML = '';
+  const ph = box.querySelector('.empty');
+  if (ph) ph.remove();
+  if (!list.length) { box.innerHTML = '<div class="empty">ابدأ الكلام…</div>'; return; }
+  const names = await nameMap(list.map(m => m.author_id));
+  for (const m of list) {
+    if (reset === false && box.querySelector('[data-mid="' + m.id + '"]')) continue;
     const mine = m.author_id === me.id;
     const d = el('div', 'msg' + (mine ? ' me' : ''));
+    d.dataset.mid = m.id;
     d.innerHTML = (mine ? '' : '<div class="who">' + esc(names[m.author_id] || 'عضو') + '</div>') + '<div class="body">' + esc(m.body) + '</div><div class="time">' + fmtTime(m.created_at) + '</div>';
-    $('#msgs').appendChild(d);
+    box.appendChild(d);
     lastMsgAt = m.created_at;
   }
-  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+  box.scrollTop = box.scrollHeight;
 }
 
 async function nameMap(ids) {
@@ -302,21 +356,45 @@ async function send() {
 
 async function loadTasks() {
   const box = $('#tasks-list');
+  const cached = cGet('tasks', cur.id);
+  if (cached.length) renderTasks(cached, box);
   const { data, error } = await sb.from('tasks').select('id,title,status,assignee_type,assignee_id,due_at,created_at').eq('group_id', cur.id).order('created_at', { ascending: true });
-  if (error) { box.innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return; }
+  if (error) {
+    if (!cached.length) box.innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+    else toast('مفيش نت — دي آخر نسخة محفوظة على جهازك');
+    return;
+  }
+  const merged = mergeById(data, cached);
+  cSet('tasks', cur.id, merged);
+  renderTasks(merged, box);
+}
+
+function renderTasks(data, box) {
   box.innerHTML = '';
   if (!data.length) { box.innerHTML = '<div class="empty">مفيش مهام لسه.</div>'; return; }
-  const names = await nameMap(data.filter(t => t.assignee_id).map(t => t.assignee_id));
+  const names = {};
   for (const t of data) {
     const r = el('div', 'row' + (t.status === 'done' ? ' done' : ''));
-    r.innerHTML = '<button class="chk' + (t.status === 'done' ? ' on' : '') + '">' + (t.status === 'done' ? '✓' : '') + '</button><div class="grow"><div class="name">' + esc(t.title) + '</div><div class="muted">' + (t.assignee_id ? esc(names[t.assignee_id] || 'عضو') : 'بدون مسؤول') + '</div></div>';
-    r.querySelector('.chk').onclick = async () => {
+    r.innerHTML = '<button class="chk' + (t.status === 'done' ? ' on' : '') + '">' + (t.status === 'done' ? '✓' : '') + '</button><div class="grow"><div class="name">' + esc(t.title) + '</div><div class="muted">' + (t.assignee_id ? 'عضو' : 'بدون مسؤول') + '</div></div>';
+    const chk = r.querySelector('.chk');
+    chk.onclick = async () => {
       const done = t.status !== 'done';
-      const { error } = await sb.from('tasks').update({ status: done ? 'done' : 'open', done_at: done ? new Date().toISOString() : null }).eq('id', t.id);
-      if (error) toast(error.message); else loadTasks();
+      const now = done ? 'done' : 'open';
+      const cache = cGet('tasks', cur.id).map(x => x.id === t.id ? Object.assign({}, x, { status: now }) : x);
+      cSet('tasks', cur.id, cache);
+      renderTasks(cache, box);
+      const { error } = await sb.from('tasks').update({ status: now, done_at: done ? new Date().toISOString() : null }).eq('id', t.id);
+      if (error) { toast(error.message); loadTasks(); }
     };
     box.appendChild(r);
   }
+  const ids = data.filter(t => t.assignee_id).map(t => t.assignee_id);
+  if (ids.length) nameMap(ids).then(m => {
+    const rows = [...box.children];
+    data.forEach((t, i) => {
+      if (t.assignee_id && rows[i] && m[t.assignee_id]) rows[i].querySelector('.muted').textContent = m[t.assignee_id];
+    });
+  });
 }
 
 async function addTask() {
