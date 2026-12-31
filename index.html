@@ -148,6 +148,17 @@ h1,h2,h3{margin:0;font-weight:800}
       <div class="title">الأعضاء</div>
     </div>
     <div class="list" id="members-list"></div>
+    <div style="padding:10px;background:#fff;border-top:1px solid var(--line)">
+      <div id="invite-box" class="hidden" style="margin-bottom:8px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px">
+        <div class="muted" style="margin-bottom:6px">ابعت اللينك ده لأي حد تحبه ينضم للمجموعة (صالح ٧ أيام، ومرة واحدة):</div>
+        <input id="invite-link" readonly style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:12px;direction:ltr">
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn small" id="btn-copy-invite" style="flex:1">انسخ اللينك</button>
+          <button class="btn ghost small" id="btn-share-invite" style="flex:1">شارك</button>
+        </div>
+      </div>
+      <button class="btn" id="btn-invite">دعوة عضو بلينك</button>
+    </div>
   </section>
 
 </div>
@@ -193,6 +204,7 @@ async function enter() {
   await loadProfile();
   await loadGroups();
   show('s-groups');
+  await redeemIfAny();
 }
 
 async function loadGroups() {
@@ -219,6 +231,27 @@ async function openGroup(g) {
   await loadMessages(true);
   clearInterval(pollTimer);
   pollTimer = setInterval(() => { if (cur && !document.hidden) loadMessages(false); }, 2500);
+}
+
+async function createInvite() {
+  if (!cur) return;
+  const { data, error } = await sb.rpc('create_invite', { gid: cur.id, inv_role: 'member' });
+  if (error) { toast(error.message); return; }
+  const link = location.origin + location.pathname + '?invite=' + encodeURIComponent(data);
+  $('#invite-link').value = link;
+  $('#invite-box').classList.remove('hidden');
+  try { await navigator.clipboard.writeText(link); toast('اتنسخ اللينك'); } catch (e) { toast('اللينك جاهز تحت'); }
+}
+
+async function redeemIfAny() {
+  const code = new URLSearchParams(location.search).get('invite');
+  if (!code) return;
+  const { data, error } = await sb.rpc('redeem_invite', { code });
+  if (error) { toast('الدعوة مش صالحة أو انتهت'); return; }
+  history.replaceState(null, '', location.origin + location.pathname);
+  await loadGroups();
+  const g = groups.find(x => x.id === data);
+  if (g) { toast('اتضممت لـ ' + g.name); openGroup(g); } else toast('اتضممت للمجموعة');
 }
 
 function fmtTime(ts) {
@@ -298,6 +331,9 @@ async function addTask() {
 
 async function loadMembers() {
   const box = $('#members-list');
+  const canInvite = cur && (cur.role === 'owner' || cur.role === 'admin');
+  $('#btn-invite').classList.toggle('hidden', !canInvite);
+  if (!canInvite) $('#invite-box').classList.add('hidden');
   const { data, error } = await sb.from('memberships').select('member_id,role,member_type').eq('group_id', cur.id);
   if (error) { box.innerHTML = '<div class="empty">' + esc(error.message) + '</div>'; return; }
   const users = (data || []).filter(m => m.member_type === 'user');
@@ -352,6 +388,18 @@ async function doReset() {
   authErr('بعتنالك لينك تغيير الباسورد على الإيميل.');
 }
 
+$('#btn-invite').onclick = createInvite;
+$('#btn-copy-invite').onclick = async () => {
+  const v = $('#invite-link').value;
+  if (!v) return;
+  try { await navigator.clipboard.writeText(v); toast('اتنسخ اللينك'); } catch (e) { $('#invite-link').select(); toast('اضغط مطوّل وانسهخ'); }
+};
+$('#btn-share-invite').onclick = async () => {
+  const v = $('#invite-link').value;
+  if (!v) return;
+  if (navigator.share) { try { await navigator.share({ title: 'فريقي', text: 'انضم لفريقي على فريقي', url: v }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(v); toast('اتنسخ اللينك'); } catch (e) {} }
+};
 $('#btn-login').onclick = doLogin;
 $('#btn-signup').onclick = doSignup;
 $('#btn-reset').onclick = e => { e.preventDefault(); doReset(); };
