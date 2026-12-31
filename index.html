@@ -165,7 +165,7 @@ h1,h2,h3{margin:0;font-weight:800}
 
 </div>
 <div class="toast" id="toast"></div>
-<button id="install-btn" class="hidden" style="position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;z-index:40;box-shadow:0 8px 24px rgba(15,23,42,.25)">ثبّت التطبيق على الشاشة</button>
+<button id="install-btn" class="hidden" style="position:fixed;bottom:112px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;z-index:40;box-shadow:0 8px 24px rgba(15,23,42,.25)">ثبّت التطبيق على الشاشة</button>
 
 <script src="./config.js"></script>
 <script type="module">
@@ -333,7 +333,7 @@ async function renderMessages(list, reset) {
     d.innerHTML = (mine ? '' : '<div class="who">' + esc(names[m.author_id] || 'عضو') + '</div>') + '<div class="body">' + esc(m.body) + '</div>';
     const att = (m.attachments && m.attachments[0]) || null;
     if (att) {
-      const fname = String(att.storage_path).split('/').pop();
+      const fname = String(att.storage_path).split('/').pop().replace(/^\d{10,}-/, '');
       const chip = el('button', '', '📎 ' + esc(fname) + ' · ' + Math.max(1, Math.round((att.size_bytes || 0) / 1024)) + 'ك');
       chip.style.cssText = 'margin-top:6px;display:block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--brand-2)';
       chip.onclick = () => openAttachment(att.storage_path);
