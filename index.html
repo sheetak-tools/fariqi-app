@@ -502,7 +502,17 @@ boot();
 
 // تسجيل service worker (تثبيت كتطبيق + فتح أسرع)
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js');
+      reg.update().catch(() => {});
+      let refreshed = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshed) return; refreshed = true;
+        if (document.visibilityState === 'visible') location.reload();
+      });
+    } catch (e) {}
+  });
 }
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => {
